@@ -1,0 +1,96 @@
+# Debian 13 "trixie" (i386) — AGENTIC: the lite image (no init system) plus
+# well-maintained libraries and tools for office work, for an AI agent to use.
+# Built by: scripts/build.sh debian-13-x86-agentic
+# (recipes/debian-13-riscv64-agentic is the same set for RISC-V. Keep the two in step.)
+#
+# What it adds, and where from:
+#   Python: Debian's packages; python-pptx (not in Debian) from PyPI, pinned
+#           (packs/agentic/wheels.txt). zipfile, tarfile and shutil are stdlib.
+#   Node:   Debian's nodejs (20); the libraries from npm, pinned by a lockfile
+#           (packs/agentic/node), in /usr/local/lib/node_modules.
+#   Tools:  pandoc, pdftotext and friends, jq, sqlite3, zip, file, git, diff and
+#           patch, ImageMagick and Ghostscript, 7-Zip, ...
+# The disk is streamed in chunks, so what a guest never reads is never downloaded:
+# the image is large, a boot isn't.
+name: debian-13-x86-agentic
+description: "Debian 13 trixie (i386) agentic, no init: Python and Node with office libraries (pandas, openpyxl, python-docx, python-pptx, pypdf, exceljs, docx, pptxgenjs, pdf-lib, ...), pandoc."
+arch: x86
+backend: debian
+
+rootfs:
+  # The official i386/debian:trixie-slim image (debuerreotype build of
+  # 2026-11-23, revision 5f9bbfae3e0dd9e478af5c146a5fab5ccf4b44dc), pinned by its
+  # single layer's digest. Debian 13 still builds these packages for i386, though
+  # it no longer ships an i386 installer or kernel (the recipe builds its own
+  # kernel). To update, take the new layer digest from the dist-i386 branch.
+  image: i386/debian
+  digest: sha256:7fb9e5f471a439ab129e9fe258623bccb6c4da1d0313890202b55fd6b5839533
+  size_mb: 1536
+  packages:                       # via a chroot'd apt-get (i386 runs on the x86_64 builder)
+    # the lite set
+    - python3
+    - nano
+    - procps                      # ps, top, pkill
+    - less
+    # Python: data and office files
+    - python3-pandas              # brings numpy
+    - python3-openpyxl            # xlsx
+    - python3-xlsxwriter          # xlsx (write); python-pptx needs it
+    - python3-xlrd                # old xls
+    - python3-odf                 # ods / odt (pandas' odf engine)
+    - python3-docx                # docx
+    - python3-pypdf               # pdf
+    - python3-reportlab           # pdf (write)
+    - python3-pil                 # Pillow
+    - python3-lxml
+    - python3-typing-extensions   # python-pptx needs >= 4.9
+    - python3-yaml
+    - python3-matplotlib          # charts (Agg backend: files, no display)
+    - python3-tabulate
+    - python3-bs4
+    - python3-markdown
+    - python3-chardet
+    # Node
+    - nodejs
+    # tools
+    - pandoc                      # docx / odt / html / markdown conversions
+    - poppler-utils               # pdftotext, pdfinfo, pdftoppm, ...
+    - jq
+    - sqlite3
+    - zip
+    - unzip
+    - xz-utils
+    - file
+    # command-line tools agents reach for
+    - git                         # diffs, checkpoints, reverting changes (no network: local only)
+    - patch
+    - diffutils                   # diff -u, cmp
+    - tree
+    - gawk
+    - bc
+    - xxd
+    - bsdextrautils               # hexdump, column, ...
+    - dos2unix
+    - 7zip                        # 7z, rar, ... that zip and tar cannot open
+    - imagemagick                 # convert / magick: images, resizing
+    - ghostscript                 # PDF <-> image, which ImageMagick uses for PDFs
+
+sideload:                         # scripts/sideload.sh, on the builder
+  wheels: packs/agentic/wheels.txt
+  node: packs/agentic/node
+
+kernel:
+  source: build
+  version: "6.12.109"
+
+disk:
+  mode: block
+  block_size_kb: 512               # chunk size; must match chunk.py -b
+  compression: gzip               # blk*.bin.gz; needs a 2026-11+ TinyEMU (none: raw .bin)
+
+vm:
+  machine: pc
+  # pandas or Node alone fits in 256 MB; both at once, with the page's tools, may not.
+  memory_mb: 512
+  # No init system: boot straight to a root shell on hvc0, as the -lite images do.
+  cmdline: "loglevel=1 console=hvc0 root=/dev/vda rw init=/bin/sh"

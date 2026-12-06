@@ -30,6 +30,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         lld \
         llvm \
         qemu-user-static \
+        # --- scripts/sideload.sh: npm ci of a recipe's Node pack ---
+        nodejs \
+        npm \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /work

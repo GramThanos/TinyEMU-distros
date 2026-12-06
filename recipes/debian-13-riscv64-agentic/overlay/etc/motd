@@ -1,0 +1,5 @@
+Welcome to Debian 13 trixie, agentic (TinyEMU / software RISC-V CPU).
+Python 3 with pandas, openpyxl, python-docx, python-pptx, pypdf, PyYAML, Pillow, matplotlib, reportlab;
+Node.js with exceljs, xlsx, docx, pptxgenjs, pdf-lib, unpdf, mammoth (see /usr/local/lib/package.json);
+pandoc, pdftotext, ImageMagick, Ghostscript, git, jq, sqlite3, zip, 7z. No network.
+This rootfs was built by scripts/build.sh from recipes/debian-13-riscv64-agentic.

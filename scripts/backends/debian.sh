@@ -88,6 +88,11 @@ if [ -n "${pkgs:-}" ]; then
   rm -rf "$work"/var/lib/apt/lists/* "$work"/dev/* "$work/etc/resolv.conf" "$work/usr/sbin/policy-rc.d"
 fi
 
+if grep -q '^sideload:' "$recipe_dir/recipe.yml"; then
+  echo "-- sideloading packs (scripts/sideload.sh)"
+  bash "$here/sideload.sh" "$recipe_dir" "$work"
+fi
+
 if [ -d "$recipe_dir/overlay" ]; then
   echo "-- applying overlay/"
   cp -a "$recipe_dir/overlay/." "$work/"

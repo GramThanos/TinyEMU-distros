@@ -9,6 +9,7 @@
 | [`debian-12-x86-lite`](../recipes/debian-12-x86-lite) | a root shell as PID 1 (`init=/bin/sh`) | python3, nano, procps, less | 256 MB |
 
 (`debian-13-riscv64` and `debian-13-riscv64-lite` are the same for trixie on RISC-V, see [riscv.md](riscv.md).)
+The two `-agentic` recipes, Debian 13 on both machines, are under [Agentic](#agentic).
 
 Backend: [`scripts/backends/debian.sh`](../scripts/backends/debian.sh)
 
@@ -84,6 +85,33 @@ scripts. The pieces:
   `udhcpc -n`, which gives up after a few tries when no server answers;
 - `setup.sh`: clears root's password. The packages enabled their own init
   scripts when they were installed.
+
+## Agentic
+
+[`debian-13-x86-agentic`](../recipes/debian-13-x86-agentic) and
+[`debian-13-riscv64-agentic`](../recipes/debian-13-riscv64-agentic) are the lite
+image (a root shell as PID 1) with what an AI agent needs for office work, on
+Debian 13 for both machines (i386 from `i386/debian:trixie-slim`), so both have the
+same versions. Keep the two recipes' package lists in step.
+
+| | From | What |
+|-|------|------|
+| Python 3.13 | Debian | pandas (numpy), openpyxl, xlsxwriter, xlrd, odfpy, python-docx, pypdf, reportlab, Pillow, lxml, PyYAML, matplotlib, tabulate, Beautiful Soup, Markdown, chardet; zipfile, tarfile and shutil are the standard library's |
+| | PyPI, [`packs/agentic/wheels.txt`](../packs/agentic/wheels.txt) | python-pptx (Debian has none) |
+| Node 20 | Debian | `nodejs`, without npm (no network to use it with) |
+| | npm, [`packs/agentic/node`](../packs/agentic/node) | exceljs, xlsx (SheetJS), docx, pptxgenjs, mammoth, pdf-lib, unpdf, js-yaml, papaparse, jszip, tar, marked, turndown, cheerio, jimp, dayjs |
+| Tools | Debian | pandoc, poppler-utils (pdftotext, ...), ImageMagick, Ghostscript, jq, sqlite3, zip, unzip, 7-Zip, xz-utils, file, git, patch, diffutils, tree, gawk, bc, xxd, bsdextrautils (hexdump, column), dos2unix |
+
+The PyPI and npm parts are sideloaded on the builder (`sideload:`, see
+[recipe-reference.md](recipe-reference.md#sideload-debian)). Only code that runs
+on any CPU can come that way: native Node addons are left out (`--omit=optional`,
+`--ignore-scripts`), which is why the PDF reader is unpdf, a pdf.js build without
+the native canvas pdfjs-dist wants. A Node package's version must support Node 20
+(its `engines`); the builder's own Node only warns.
+
+The disk is 1.5 GB, but it is streamed in chunks, so a boot downloads only what the
+guest reads. The VM has 512 MB of memory: pandas and Node together don't fit in
+256 MB.
 
 ## Kernel note
 

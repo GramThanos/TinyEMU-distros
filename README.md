@@ -14,19 +14,21 @@ To grab a TinyEMU build, visit my [TinyEMU](https://github.com/gramthanos/TinyEM
 .
 ├── README.md                  this file
 ├── future-work.md             ideas and features still to explore
-├── Dockerfile                 the build container (e2fsprogs, kernel toolchains, clang, qemu-user)
+├── Dockerfile                 the build container (e2fsprogs, kernel toolchains, clang, qemu-user, npm)
 ├── docker-compose.yml         builder / build / publish services
 ├── recipes/<name>/            COMMITTED, declarative
 │   ├── recipe.yml             backend, arch, rootfs source, kernel, disk, vm
 │   ├── config.cfg.tmpl        templated TinyEMU .cfg ($ASSET_BASE + recipe vals)
 │   ├── overlay/               files copied into the rootfs (inittab, motd, network, ...)
 │   └── setup.sh               optional: run in the rootfs (chroot) to enable services etc.
+├── packs/<name>/              libraries a recipe sideloads: PyPI wheels, an npm lockfile
 ├── scripts/
 │   ├── build.sh <name>        dispatcher: recipe -> backend -> kernel -> firmware -> chunk -> .cfg
 │   ├── backends/
 │   │   ├── alpine.sh          minirootfs tarball -> mke2fs -d -> apk -> overlay
 │   │   ├── debian.sh          pinned rootfs (Docker Hub layer or tarball) -> apt -> mke2fs -d -> overlay
 │   │   └── buildroot.sh       from source, custom/branded, custom kernel           (stub)
+│   ├── sideload.sh            a recipe's packs -> /usr/local (wheels, npm ci), on the builder
 │   ├── kernel.sh              kernel.bin: prebuilt, or built from kernel.org (x86, riscv)
 │   ├── firmware.sh            bios.bin for RISC-V: OpenSBI fw_jump, built from source
 │   ├── binfmt.sh              lets the builder run riscv64 binaries (QEMU user mode)

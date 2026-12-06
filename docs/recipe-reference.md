@@ -19,6 +19,7 @@ Each distro comes in two variants:
 |---------|---------|------------|
 | full (no suffix) | `alpine-3.20-x86` | the distro's init system (OpenRC for Alpine, sysvinit for Debian), with networking up through DHCP and a root autologin on `hvc0`; ships basic utilities (python3, nano, less, curl, htop, ...) |
 | `-lite` | `alpine-3.20-x86-lite` | a bare root shell as PID 1 (`init=/bin/sh`), no services; smallest and fastest to boot, the shape a program that drives the console expects |
+| `-agentic` | `debian-13-x86-agentic` | the `-lite` shell, plus libraries and tools for an AI agent's office work: Python and Node with libraries for spreadsheets, documents, slides and PDFs, pandoc, poppler; no network (see [flavour-debian.md](flavour-debian.md#agentic)) |
 
 ### `setup.sh`
 
@@ -84,6 +85,15 @@ Fields depend on the backend.
 | `rootfs.sha256` | debian | Optional, with `tarball_url`: the tarball's sha256, checked before use. |
 | `rootfs.size_mb` | all | ext2 image size handed to `mke2fs -d`. Must exceed the unpacked tree + packages. |
 | `rootfs.packages` | alpine, debian | List; installed via a chroot'd `apk` (alpine) or `apt-get` (debian) when the host can run the guest arch, else skipped with a warning (add at first boot). Uses the network, so it is the one step that isn't byte-for-byte reproducible. |
+
+### `sideload.*` (debian)
+
+Libraries the distro doesn't package, from a pack under `packs/`, added by [`sideload.sh`](../scripts/sideload.sh) after the packages and before `overlay/`. It runs on the builder (no emulation, no pip or npm left in the image), so only code that doesn't depend on the guest's CPU can come this way.
+
+| Key | Notes |
+|-----|-------|
+| `sideload.wheels` | A file of `<url> <sha256>` lines: pure-Python (`py3-none-any`) wheels, checked, unpacked into `/usr/local/lib/python3.N/dist-packages` and byte-compiled in the chroot. Their dependencies must be in `rootfs.packages`. |
+| `sideload.node` | A folder with `package.json` and `package-lock.json`: `npm ci --omit=optional --ignore-scripts` into `/usr/local/lib/node_modules`, with `/node_modules` linked to it so `require` and `import` find the packages from any folder. No native addons (no install scripts run); the lockfile pins every package by integrity. Needs `nodejs` in `rootfs.packages` to be of use. |
 
 ### `kernel.*`
 
